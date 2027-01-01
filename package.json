@@ -1,7 +1,7 @@
 {
   "name": "setup-unipkg",
   "description": "GitHub Action to set up UniPkg (unipkg) in your workflows for building and signing .uni packages.",
-  "version": "1.2.0",
+  "version": "1.0.0",
   "author": "Snowdream Tech",
   "private": true,
   "homepage": "https://github.com/snowdreamtech/setup-unipkg",
