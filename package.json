@@ -1,22 +1,22 @@
 {
-  "name": "setup-unigo",
-  "description": "GitHub Action to setup UniGo (Uni Runtime and Tools Manager)",
+  "name": "setup-unipkg",
+  "description": "GitHub Action to set up UniPkg (unipkg) in your workflows for building and signing .uni packages.",
   "version": "1.2.0",
   "author": "Snowdream Tech",
   "private": true,
-  "homepage": "https://github.com/snowdreamtech/setup-unigo",
+  "homepage": "https://github.com/snowdreamtech/setup-unipkg",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/snowdreamtech/setup-unigo.git"
+    "url": "git+https://github.com/snowdreamtech/setup-unipkg.git"
   },
   "bugs": {
-    "url": "https://github.com/snowdreamtech/setup-unigo/issues"
+    "url": "https://github.com/snowdreamtech/setup-unipkg/issues"
   },
   "keywords": [
     "actions",
     "node",
     "setup",
-    "unigo"
+    "unipkg"
   ],
   "exports": {
     ".": "./dist/index.cjs"

@@ -9,29 +9,30 @@ import * as path from 'path'
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const UNIGO_CONFIG_FILENAMES = new Set([
-  '.unigo.toml',
-  'unigo.toml',
-  'unigo.lock',
-  '.unigo.lock',
+const UNIPKG_CONFIG_FILENAMES = new Set([
+  'manifest.toml',
+  '.unipkg.toml',
+  'unipkg.toml',
+  'unipkg.lock',
+  '.unipkg.lock',
   '.tool-versions'
 ])
 
 const DEFAULT_CACHE_KEY_TEMPLATE =
   '{{cache_key_prefix}}-{{platform}}' +
   '{{#if version}}-{{version}}{{/if}}' +
-  '{{#if unigo_env}}-{{unigo_env}}{{/if}}' +
+  '{{#if unipkg_env}}-{{unipkg_env}}{{/if}}' +
   '-{{#if file_hash}}{{file_hash}}{{else}}no-config{{/if}}'
 
 const GITHUB_RELEASES_API =
-  'https://api.github.com/repos/snowdreamtech/UniGo/releases'
+  'https://api.github.com/repos/snowdreamtech/UniPkg/releases'
 
 const GITHUB_RELEASE_DOWNLOAD_BASE =
-  'https://github.com/snowdreamtech/UniGo/releases/download'
+  'https://github.com/snowdreamtech/UniPkg/releases/download'
 
-const NPM_PACKAGE = '@snowdreamtech/unigo'
+const NPM_PACKAGE = '@snowdreamtech/unipkg'
 
-const GO_MODULE = 'github.com/snowdreamtech/unigo'
+const GO_MODULE = 'github.com/snowdreamtech/unipkg'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -45,7 +46,7 @@ type InstallMethod = 'npm' | 'pip' | 'release' | 'go'
 export async function run(): Promise<void> {
   try {
     const requestedVersion = core
-      .getInput('unigo-version')
+      .getInput('unipkg-version')
       .trim()
       .replace(/^[vV]/, '')
     const requestedMethod = core.getInput('install_method').trim() as
@@ -77,24 +78,24 @@ export async function run(): Promise<void> {
       cacheVersion = installVersion
     }
 
-    core.info(`Target unigo version: ${installVersion}`)
+    core.info(`Target unipkg version: ${installVersion}`)
 
     // 3. Restore cache
     let cacheKey: string | undefined
     let cacheHit = false
     if (core.getBooleanInput('cache')) {
-      const result = await restoreUnigoCache(cacheVersion)
+      const result = await restoreUnipkgCache(cacheVersion)
       cacheKey = result.primaryKey
       cacheHit = result.hit
     } else {
       core.setOutput('cache-hit', false)
     }
 
-    // Always install unigo to ensure the binary is correctly placed and PATH is set
-    const installed = await installUnigo(method, installVersion)
+    // Always install unipkg to ensure the binary is correctly placed and PATH is set
+    const installed = await installUnipkg(method, installVersion)
     if (!installed) {
       core.setFailed(
-        `Failed to install unigo@${installVersion} via method "${method}"`
+        `Failed to install unipkg@${installVersion} via method "${method}"`
       )
       return
     }
@@ -104,9 +105,9 @@ export async function run(): Promise<void> {
     }
 
     // Verify installation
-    const installedVersion = await verifyUnigo()
-    core.setOutput('unigo-version', installedVersion)
-    core.info(`unigo ${installedVersion} is ready`)
+    const installedVersion = await verifyUnipkg()
+    core.setOutput('unipkg-version', installedVersion)
+    core.info(`unipkg ${installedVersion} is ready`)
 
     // Inject shims into GITHUB_PATH
     const shimsPath = getShimsPath()
@@ -122,13 +123,13 @@ export async function run(): Promise<void> {
 
     // Write Job Summary
     await core.summary
-      .addHeading('UniGo Setup Summary', 2)
+      .addHeading('UniPkg Setup Summary', 2)
       .addTable([
         [
           { data: 'Item', header: true },
           { data: 'Details', header: true }
         ],
-        ['**UniGo Version**', `v${installedVersion}`],
+        ['**UniPkg Version**', `v${installedVersion}`],
         ['**Install Method**', `\`${method}\``],
         ['**Cache Hit**', cacheHit ? '✅ Yes' : '❌ No']
       ])
@@ -142,12 +143,12 @@ export async function run(): Promise<void> {
 // ─── Version Resolution ───────────────────────────────────────────────────────
 
 /**
- * Fetch the target unigo version from GitHub API.
+ * Fetch the target unipkg version from GitHub API.
  * @param absoluteLatest If true, fetches the absolute latest release. If false, fetches the second latest.
  */
 async function fetchLatestVersion(absoluteLatest: boolean): Promise<string> {
   const targetDesc = absoluteLatest ? 'latest' : 'second latest'
-  core.startGroup(`Fetching target unigo version (${targetDesc})`)
+  core.startGroup(`Fetching target unipkg version (${targetDesc})`)
   try {
     const token = core.getInput('github_token')
     const args = [
@@ -247,7 +248,7 @@ function methodUsesRegistryLatest(method: InstallMethod): boolean {
   return method === 'npm' || method === 'pip'
 }
 
-async function installUnigo(
+async function installUnipkg(
   method: InstallMethod,
   version: string
 ): Promise<boolean> {
@@ -266,11 +267,11 @@ async function installUnigo(
 // ─── npm Installation ─────────────────────────────────────────────────────────
 
 /**
- * Install unigo via npm global install.
+ * Install unipkg via npm global install.
  * Requires npm to be available in PATH.
  */
 async function installViaNpm(version: string): Promise<boolean> {
-  core.startGroup(`Installing unigo@${version} via npm`)
+  core.startGroup(`Installing unipkg@${version} via npm`)
   try {
     const pkg = version ? `${NPM_PACKAGE}@${version}` : NPM_PACKAGE
     const code = await exec.exec('npm', ['install', '-g', pkg])
@@ -299,12 +300,12 @@ async function installViaNpm(version: string): Promise<boolean> {
 // ─── pip Installation ─────────────────────────────────────────────────────────
 
 /**
- * Install unigo via pip.
+ * Install unipkg via pip.
  * NOTE: PyPI package is not yet available; this is a reserved implementation.
  * Falls back to GitHub Release download with a warning.
  */
 async function installViaPip(version: string): Promise<boolean> {
-  core.startGroup(`Installing unigo@${version} via pip`)
+  core.startGroup(`Installing unipkg@${version} via pip`)
   try {
     const pipCmd =
       (await io.which('pip3', false)) || (await io.which('pip', false))
@@ -315,9 +316,9 @@ async function installViaPip(version: string): Promise<boolean> {
 
     const args = ['install']
     if (version !== 'latest') {
-      args.push(`snowdreamtech-unigo==${version}`)
+      args.push(`snowdreamtech-unipkg==${version}`)
     } else {
-      args.push('snowdreamtech-unigo')
+      args.push('snowdreamtech-unipkg')
     }
 
     const res = await exec.getExecOutput(pipCmd, args, {
@@ -330,7 +331,7 @@ async function installViaPip(version: string): Promise<boolean> {
       return false
     }
 
-    core.info('✅ Successfully installed unigo via pip')
+    core.info('✅ Successfully installed unipkg via pip')
     return true
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error)
@@ -344,11 +345,11 @@ async function installViaPip(version: string): Promise<boolean> {
 // ─── GitHub Release Installation ─────────────────────────────────────────────
 
 /**
- * Download and install unigo binary from GitHub Releases.
+ * Download and install unipkg binary from GitHub Releases.
  * Supports github_proxy prefix and automatic retry.
  */
 async function installViaRelease(version: string): Promise<boolean> {
-  core.startGroup(`Installing unigo@${version} via GitHub Release`)
+  core.startGroup(`Installing unipkg@${version} via GitHub Release`)
   try {
     const resolvedVersion =
       version === 'latest' ? await fetchLatestVersion(true) : version
@@ -360,7 +361,7 @@ async function installViaRelease(version: string): Promise<boolean> {
 
     const targetStr = getTarget()
     const ext = process.platform === 'win32' ? '.zip' : '.tar.gz'
-    const assetName = `unigo_${resolvedVersion}_${targetStr}${ext}`
+    const assetName = `unipkg_${resolvedVersion}_${targetStr}${ext}`
     const githubProxy =
       core.getInput('github_proxy').trim() ||
       process.env.GITHUB_PROXY?.trim() ||
@@ -378,7 +379,7 @@ async function installViaRelease(version: string): Promise<boolean> {
     await fs.promises.mkdir(binDir, { recursive: true })
 
     const archivePath = path.join(os.tmpdir(), assetName)
-    const extractDir = path.join(os.tmpdir(), `unigo-extract-${Date.now()}`)
+    const extractDir = path.join(os.tmpdir(), `unipkg-extract-${Date.now()}`)
 
     // Download with retry
     await downloadWithRetry(downloadUrl, archivePath)
@@ -402,7 +403,7 @@ async function installViaRelease(version: string): Promise<boolean> {
     }
 
     // Find and move binary
-    const binaryName = process.platform === 'win32' ? 'unigo.exe' : 'unigo'
+    const binaryName = process.platform === 'win32' ? 'unipkg.exe' : 'unipkg'
     const binaryPath = await findFile(extractDir, binaryName)
     if (!binaryPath) {
       throw new Error(`Binary "${binaryName}" not found in extracted archive`)
@@ -414,7 +415,7 @@ async function installViaRelease(version: string): Promise<boolean> {
     }
 
     core.addPath(binDir)
-    core.info(`unigo installed to ${destPath}`)
+    core.info(`unipkg installed to ${destPath}`)
 
     // Cleanup temp files
     await fs.promises.rm(archivePath, { force: true })
@@ -485,13 +486,13 @@ async function findFile(
 // ─── go Installation ──────────────────────────────────────────────────────────
 
 async function installViaGoSource(version: string): Promise<boolean> {
-  const cloneDir = path.join(os.tmpdir(), `unigo-src-${Date.now()}`)
+  const cloneDir = path.join(os.tmpdir(), `unipkg-src-${Date.now()}`)
   try {
     const cloneArgs = ['clone', '--depth', '1']
     if (version && version !== 'latest') {
       cloneArgs.push('--branch', `v${version}`)
     }
-    cloneArgs.push('https://github.com/snowdreamtech/UniGo.git', cloneDir)
+    cloneArgs.push('https://github.com/snowdreamtech/UniPkg.git', cloneDir)
     const cloneCode = await exec.exec('git', cloneArgs)
     if (cloneCode !== 0) return false
 
@@ -505,12 +506,12 @@ async function installViaGoSource(version: string): Promise<boolean> {
 }
 
 /**
- * Install unigo via `go install`.
+ * Install unipkg via `go install`.
  * Falls back to shallow-cloning the GitHub repository tag when module proxy/sumdb fails.
  * Requires go to be available in PATH.
  */
 async function installViaGo(version: string): Promise<boolean> {
-  core.startGroup(`Installing unigo@${version} via go install`)
+  core.startGroup(`Installing unipkg@${version} via go install`)
   try {
     const pkg =
       version && version !== 'latest'
@@ -550,12 +551,12 @@ async function installViaGo(version: string): Promise<boolean> {
 // ─── Verification ─────────────────────────────────────────────────────────────
 
 /**
- * Verify unigo is accessible and return its version string.
+ * Verify unipkg is accessible and return its version string.
  */
-async function verifyUnigo(): Promise<string> {
-  core.startGroup('Verifying unigo installation')
+async function verifyUnipkg(): Promise<string> {
+  core.startGroup('Verifying unipkg installation')
   try {
-    const result = await exec.getExecOutput('unigo', ['version'], {
+    const result = await exec.getExecOutput('unipkg', ['version'], {
       silent: false,
       ignoreReturnCode: true
     })
@@ -570,9 +571,9 @@ async function verifyUnigo(): Promise<string> {
 
 /**
  * Return platform-specific paths that should be cached.
- * UniGo uses XDG Base Directory convention:
- *   Linux & macOS: ~/.local/share/unigo
- *   Windows:       %LOCALAPPDATA%\unigo
+ * UniPkg uses XDG Base Directory convention:
+ *   Linux & macOS: ~/.local/share/unipkg
+ *   Windows:       %LOCALAPPDATA%\unipkg
  */
 function getCachePaths(): string[] {
   const home = os.homedir()
@@ -580,21 +581,21 @@ function getCachePaths(): string[] {
     return [
       path.join(
         process.env.LOCALAPPDATA ?? path.join(home, 'AppData', 'Local'),
-        'unigo'
+        'unipkg'
       )
     ]
   }
-  return [path.join(home, '.local', 'share', 'unigo')]
+  return [path.join(home, '.local', 'share', 'unipkg')]
 }
 
 /**
- * Restore the unigo installation from cache.
+ * Restore the unipkg installation from cache.
  * Supports primary key + OS-prefixed restore-keys for better hit rates.
  */
-async function restoreUnigoCache(
+async function restoreUnipkgCache(
   version: string
 ): Promise<{ primaryKey: string; hit: boolean }> {
-  core.startGroup('Restoring unigo cache')
+  core.startGroup('Restoring unipkg cache')
 
   const cacheKeyTemplate =
     core.getInput('cache_key') || DEFAULT_CACHE_KEY_TEMPLATE
@@ -619,11 +620,11 @@ async function restoreUnigoCache(
 }
 
 /**
- * Save the unigo installation to cache.
+ * Save the unipkg installation to cache.
  * Called from post-action (src/post.ts) after the job completes.
  */
-async function saveUnigoCache(cacheKey: string): Promise<void> {
-  core.startGroup('Saving unigo cache')
+async function saveUnipkgCache(cacheKey: string): Promise<void> {
+  core.startGroup('Saving unipkg cache')
   const cachePaths = getCachePaths()
 
   // Filter to paths that actually exist (non-existent paths cause cache errors)
@@ -645,7 +646,7 @@ async function saveUnigoCache(cacheKey: string): Promise<void> {
 }
 
 // Export for use by post.ts
-export { saveUnigoCache, getCachePaths }
+export { saveUnipkgCache, getCachePaths }
 
 // ─── Cache Key Template ───────────────────────────────────────────────────────
 
@@ -661,7 +662,7 @@ function collectConfigFiles(dir: string, out: string[]): void {
     const fullPath = path.join(dir, entry.name)
     if (entry.isDirectory()) {
       collectConfigFiles(fullPath, out)
-    } else if (entry.isFile() && UNIGO_CONFIG_FILENAMES.has(entry.name)) {
+    } else if (entry.isFile() && UNIPKG_CONFIG_FILENAMES.has(entry.name)) {
       out.push(fullPath)
     }
   }
@@ -720,11 +721,11 @@ export async function processCacheKeyTemplate(
   template: string,
   version: string
 ): Promise<string> {
-  const cacheKeyPrefix = core.getInput('cache_key_prefix') || 'setup-unigo-v1'
-  const unigoEnv = process.env.UNIGO_ENV?.replace(/,/g, '-') ?? ''
+  const cacheKeyPrefix = core.getInput('cache_key_prefix') || 'setup-unipkg-v1'
+  const unipkgEnv = process.env.UNIPKG_ENV?.replace(/,/g, '-') ?? ''
   const platform = `${getPlatformArch()}-${getRunnerImageId()}`
 
-  // Hash unigo config files
+  // Hash unipkg config files
   const fileHash = hashConfigFiles(process.cwd())
 
   const baseData: Record<string, unknown> = {
@@ -732,12 +733,12 @@ export async function processCacheKeyTemplate(
     cache_key_prefix: cacheKeyPrefix,
     platform,
     file_hash: fileHash,
-    unigo_env: unigoEnv
+    unipkg_env: unipkgEnv
   }
 
   const defaultKeyParts = [cacheKeyPrefix, platform]
   if (version) defaultKeyParts.push(version)
-  if (unigoEnv) defaultKeyParts.push(unigoEnv)
+  if (unipkgEnv) defaultKeyParts.push(unipkgEnv)
   defaultKeyParts.push(fileHash || 'no-config')
   const defaultKey = defaultKeyParts.join('-')
 
@@ -815,7 +816,7 @@ function getRunnerImageId(): string {
 // ─── Install Dirs ─────────────────────────────────────────────────────────────
 
 /**
- * Return the directory where the unigo binary should be placed.
+ * Return the directory where the unipkg binary should be placed.
  * This is always ~/.local/bin (cross-platform).
  */
 function getInstallBinDir(): string {
@@ -823,25 +824,25 @@ function getInstallBinDir(): string {
 }
 
 /**
- * Return the directory where unigo shims are placed.
+ * Return the directory where unipkg shims are placed.
  */
 function getShimsPath(): string {
   const home = os.homedir()
   if (process.platform === 'win32') {
     return path.join(
-      process.env.UNIGO_DATA_DIR ??
+      process.env.UNIPKG_DATA_DIR ??
         path.join(
           process.env.LOCALAPPDATA ?? path.join(home, 'AppData', 'Local'),
-          'unigo'
+          'unipkg'
         ),
       'shims'
     )
   }
   return path.join(
-    process.env.UNIGO_DATA_DIR ??
+    process.env.UNIPKG_DATA_DIR ??
       path.join(
         process.env.XDG_DATA_HOME ?? path.join(home, '.local', 'share'),
-        'unigo'
+        'unipkg'
       ),
     'shims'
   )

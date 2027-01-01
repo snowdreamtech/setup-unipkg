@@ -13,7 +13,7 @@ import {
   processCacheKeyTemplate,
   renderCacheKeyTemplate,
   run,
-  saveUnigoCache
+  saveUnipkgCache
 } from './main.js'
 import './post.js'
 
@@ -54,7 +54,7 @@ describe('main.ts', () => {
     // Default mock inputs
     ;(core.getInput as Mock).mockImplementation((input: string) => {
       switch (input) {
-        case 'unigo-version':
+        case 'unipkg-version':
           return ''
         case 'install_method':
           return 'auto'
@@ -96,7 +96,7 @@ describe('main.ts', () => {
           exitCode: 0
         }
       }
-      if (cmd === 'unigo') {
+      if (cmd === 'unipkg') {
         return { stdout: '1.0.0', exitCode: 0 }
       }
       return { stdout: '', exitCode: 0 }
@@ -133,7 +133,11 @@ describe('main.ts', () => {
       expect(core.setOutput).toHaveBeenCalledWith('install-method', 'npm')
       expect(exec.exec).toHaveBeenCalledWith(
         'npm',
-        expect.arrayContaining(['install', '-g', '@snowdreamtech/unigo@latest'])
+        expect.arrayContaining([
+          'install',
+          '-g',
+          '@snowdreamtech/unipkg@latest'
+        ])
       )
     })
 
@@ -154,7 +158,7 @@ describe('main.ts', () => {
       expect(core.setOutput).toHaveBeenCalledWith('install-method', 'pip')
       expect(exec.getExecOutput).toHaveBeenCalledWith(
         '/usr/bin/pip',
-        ['install', 'snowdreamtech-unigo'],
+        ['install', 'snowdreamtech-unipkg'],
         expect.anything()
       )
     })
@@ -200,7 +204,7 @@ describe('main.ts', () => {
             exitCode: 0
           }
         }
-        if (cmd === 'unigo' && args && args.includes('version')) {
+        if (cmd === 'unipkg' && args && args.includes('version')) {
           return { stdout: '1.0.0', exitCode: 0 }
         }
         return { stdout: '', exitCode: 0 }
@@ -208,7 +212,7 @@ describe('main.ts', () => {
 
       // We need fs to pretend to find the binary
       ;(fs.promises.readdir as Mock).mockResolvedValue([
-        { name: 'unigo', isDirectory: () => false }
+        { name: 'unipkg', isDirectory: () => false }
       ])
 
       await run()
@@ -230,10 +234,10 @@ describe('main.ts', () => {
       // Ensure commands mock out to not fail
       ;(exec.exec as Mock).mockResolvedValue(0)
       ;(fs.promises.readdir as Mock).mockResolvedValue([
-        { name: 'unigo', isDirectory: () => false }
+        { name: 'unipkg', isDirectory: () => false }
       ])
       ;(exec.getExecOutput as Mock).mockImplementation(async (cmd, args) => {
-        if (cmd === 'unigo' && args.includes('version')) {
+        if (cmd === 'unipkg' && args.includes('version')) {
           return { stdout: '1.0.0', exitCode: 0 }
         }
         return { stdout: '', exitCode: 0 }
@@ -254,13 +258,13 @@ describe('main.ts', () => {
         }
       )
       await run()
-      expect(core.info).toHaveBeenCalledWith('Target unigo version: 1.0.0')
+      expect(core.info).toHaveBeenCalledWith('Target unipkg version: 1.0.0')
     })
 
     it('should fetch latest version if version is "latest"', async () => {
       ;(core.getInput as Mock).mockImplementation((input: string) => {
         if (input === 'install_method') return 'release'
-        if (input === 'unigo-version') return 'latest'
+        if (input === 'unipkg-version') return 'latest'
         return ''
       })
       ;(exec.getExecOutput as Mock).mockImplementationOnce(
@@ -275,7 +279,7 @@ describe('main.ts', () => {
         }
       )
       await run()
-      expect(core.info).toHaveBeenCalledWith('Target unigo version: 1.1.0')
+      expect(core.info).toHaveBeenCalledWith('Target unipkg version: 1.1.0')
     })
 
     it('should fallback to latest string if not enough releases', async () => {
@@ -285,7 +289,7 @@ describe('main.ts', () => {
         }
       )
       await run()
-      expect(core.info).toHaveBeenCalledWith('Target unigo version: latest')
+      expect(core.info).toHaveBeenCalledWith('Target unipkg version: latest')
     })
 
     it('should pass github_token if provided', async () => {
@@ -318,7 +322,7 @@ describe('main.ts', () => {
       beforeEach(() => {
         ;(core.getInput as Mock).mockImplementation((input: string) => {
           if (input === 'install_method') return 'npm'
-          if (input === 'unigo-version') return '2.0.0'
+          if (input === 'unipkg-version') return '2.0.0'
           return ''
         })
       })
@@ -327,7 +331,7 @@ describe('main.ts', () => {
         ;(exec.getExecOutput as Mock).mockImplementation(async (cmd, args) => {
           if (cmd === 'npm' && args.includes('prefix'))
             return { stdout: '/npm/prefix', exitCode: 0 }
-          if (cmd === 'unigo') return { stdout: '2.0.0', exitCode: 0 }
+          if (cmd === 'unipkg') return { stdout: '2.0.0', exitCode: 0 }
           return { stdout: '', exitCode: 0 }
         })
 
@@ -335,7 +339,7 @@ describe('main.ts', () => {
         expect(exec.exec).toHaveBeenCalledWith('npm', [
           'install',
           '-g',
-          '@snowdreamtech/unigo@2.0.0'
+          '@snowdreamtech/unipkg@2.0.0'
         ])
         expect(core.addPath).toHaveBeenCalledWith(
           path.join('/npm/prefix', 'bin')
@@ -346,7 +350,7 @@ describe('main.ts', () => {
         ;(exec.exec as Mock).mockResolvedValue(1) // Failed
         await run()
         expect(core.setFailed).toHaveBeenCalledWith(
-          expect.stringContaining('Failed to install unigo')
+          expect.stringContaining('Failed to install unipkg')
         )
       })
     })
@@ -355,7 +359,7 @@ describe('main.ts', () => {
       beforeEach(() => {
         ;(core.getInput as Mock).mockImplementation((input: string) => {
           if (input === 'install_method') return 'pip'
-          if (input === 'unigo-version') return '3.0.0'
+          if (input === 'unipkg-version') return '3.0.0'
           return ''
         })
         ;(io.which as Mock).mockImplementation(async cmd => {
@@ -369,28 +373,28 @@ describe('main.ts', () => {
         ;(exec.getExecOutput as Mock).mockImplementation(async cmd => {
           if (cmd === '/usr/bin/pip3' || cmd === '/usr/bin/pip')
             return { exitCode: 0 }
-          if (cmd === 'unigo') return { stdout: '3.0.0', exitCode: 0 }
+          if (cmd === 'unipkg') return { stdout: '3.0.0', exitCode: 0 }
           return { stdout: '', exitCode: 0 }
         })
 
         await run()
         expect(exec.getExecOutput).toHaveBeenCalledWith(
           '/usr/bin/pip3',
-          ['install', 'snowdreamtech-unigo==3.0.0'],
+          ['install', 'snowdreamtech-unipkg==3.0.0'],
           expect.anything()
         )
       })
 
-      it('should install latest unigo via pip', async () => {
+      it('should install latest unipkg via pip', async () => {
         ;(core.getInput as Mock).mockImplementation((input: string) => {
           if (input === 'install_method') return 'pip'
-          if (input === 'unigo-version') return ''
+          if (input === 'unipkg-version') return ''
           return ''
         })
         ;(exec.getExecOutput as Mock).mockImplementation(async cmd => {
           if (cmd === '/usr/bin/pip3' || cmd === '/usr/bin/pip')
             return { exitCode: 0 }
-          if (cmd === 'unigo') return { stdout: '4.0.0', exitCode: 0 }
+          if (cmd === 'unipkg') return { stdout: '4.0.0', exitCode: 0 }
           if (cmd === 'curl')
             return {
               stdout: JSON.stringify([
@@ -404,7 +408,7 @@ describe('main.ts', () => {
         await run()
         expect(exec.getExecOutput).toHaveBeenCalledWith(
           '/usr/bin/pip3',
-          ['install', 'snowdreamtech-unigo'],
+          ['install', 'snowdreamtech-unipkg'],
           expect.anything()
         )
       })
@@ -425,7 +429,7 @@ describe('main.ts', () => {
       beforeEach(() => {
         ;(core.getInput as Mock).mockImplementation((input: string) => {
           if (input === 'install_method') return 'go'
-          if (input === 'unigo-version') return '1.2.3'
+          if (input === 'unipkg-version') return '1.2.3'
           return ''
         })
       })
@@ -454,7 +458,7 @@ describe('main.ts', () => {
         await run()
         expect(exec.exec).toHaveBeenCalledWith('go', [
           'install',
-          'github.com/snowdreamtech/unigo@v1.2.3'
+          'github.com/snowdreamtech/unipkg@v1.2.3'
         ])
         expect(core.addPath).toHaveBeenCalledWith(
           path.join('/fake/gopath', 'bin')
@@ -478,7 +482,7 @@ describe('main.ts', () => {
         ;(exec.exec as Mock).mockImplementation(async (cmd, args) => {
           if (
             cmd === 'go' &&
-            args.includes('github.com/snowdreamtech/unigo@v1.2.3')
+            args.includes('github.com/snowdreamtech/unipkg@v1.2.3')
           ) {
             return 1
           }
@@ -499,11 +503,11 @@ describe('main.ts', () => {
             '1',
             '--branch',
             'v1.2.3',
-            'https://github.com/snowdreamtech/UniGo.git'
+            'https://github.com/snowdreamtech/UniPkg.git'
           ])
         )
         expect(exec.exec).toHaveBeenCalledWith('go', ['install', '.'], {
-          cwd: expect.stringContaining('unigo-src-')
+          cwd: expect.stringContaining('unipkg-src-')
         })
         expect(core.addPath).toHaveBeenCalledWith(
           path.join('/fake/gopath', 'bin')
@@ -515,7 +519,7 @@ describe('main.ts', () => {
       beforeEach(() => {
         ;(core.getInput as Mock).mockImplementation((input: string) => {
           if (input === 'install_method') return 'release'
-          if (input === 'unigo-version') return '1.5.0'
+          if (input === 'unipkg-version') return '1.5.0'
           return ''
         })
         ;(exec.getExecOutput as Mock).mockResolvedValue({
@@ -528,7 +532,7 @@ describe('main.ts', () => {
         Object.defineProperty(process, 'platform', { value: 'linux' })
         Object.defineProperty(process, 'arch', { value: 'x64' })
         ;(fs.promises.readdir as Mock).mockResolvedValue([
-          { name: 'unigo', isDirectory: () => false }
+          { name: 'unipkg', isDirectory: () => false }
         ])
 
         await run()
@@ -538,7 +542,7 @@ describe('main.ts', () => {
           expect.arrayContaining([
             '-fsSL',
             expect.stringContaining(
-              'https://github.com/snowdreamtech/UniGo/releases/download/v1.5.0/unigo_1.5.0_linux_amd64.tar.gz'
+              'https://github.com/snowdreamtech/UniPkg/releases/download/v1.5.0/unipkg_1.5.0_linux_amd64.tar.gz'
             )
           ])
         )
@@ -557,7 +561,7 @@ describe('main.ts', () => {
         Object.defineProperty(process, 'platform', { value: 'win32' })
         Object.defineProperty(process, 'arch', { value: 'x64' })
         ;(fs.promises.readdir as Mock).mockResolvedValue([
-          { name: 'unigo.exe', isDirectory: () => false }
+          { name: 'unipkg.exe', isDirectory: () => false }
         ])
 
         await run()
@@ -567,7 +571,7 @@ describe('main.ts', () => {
           expect.arrayContaining([
             '-fsSL',
             expect.stringContaining(
-              'https://github.com/snowdreamtech/UniGo/releases/download/v1.5.0/unigo_1.5.0_windows_amd64.zip'
+              'https://github.com/snowdreamtech/UniPkg/releases/download/v1.5.0/unipkg_1.5.0_windows_amd64.zip'
             )
           ])
         )
@@ -589,7 +593,7 @@ describe('main.ts', () => {
           return 0
         })
         ;(fs.promises.readdir as Mock).mockResolvedValue([
-          { name: 'unigo.exe', isDirectory: () => false }
+          { name: 'unipkg.exe', isDirectory: () => false }
         ])
 
         await run()
@@ -609,12 +613,12 @@ describe('main.ts', () => {
         Object.defineProperty(process, 'arch', { value: 'arm64' })
         ;(core.getInput as Mock).mockImplementation((input: string) => {
           if (input === 'install_method') return 'release'
-          if (input === 'unigo-version') return '1.5.0'
+          if (input === 'unipkg-version') return '1.5.0'
           if (input === 'github_proxy') return 'https://mirror.example.com/'
           return ''
         })
         ;(fs.promises.readdir as Mock).mockResolvedValue([
-          { name: 'unigo', isDirectory: () => false }
+          { name: 'unipkg', isDirectory: () => false }
         ])
 
         await run()
@@ -627,7 +631,7 @@ describe('main.ts', () => {
             arg =>
               typeof arg === 'string' &&
               arg.includes(
-                'https://mirror.example.com/https://github.com/snowdreamtech/UniGo/releases/download/v1.5.0/unigo_1.5.0_linux_arm64.tar.gz'
+                'https://mirror.example.com/https://github.com/snowdreamtech/UniPkg/releases/download/v1.5.0/unipkg_1.5.0_linux_arm64.tar.gz'
               )
           )
         ).toBe(true)
@@ -656,7 +660,7 @@ describe('main.ts', () => {
           { name: 'subdir', isDirectory: () => true, isFile: () => false }
         ] as never)
         ;(fs.promises.readdir as Mock).mockResolvedValueOnce([
-          { name: 'unigo', isDirectory: () => false, isFile: () => true }
+          { name: 'unipkg', isDirectory: () => false, isFile: () => true }
         ] as never)
 
         await run()
@@ -667,7 +671,7 @@ describe('main.ts', () => {
         Object.defineProperty(process, 'platform', { value: 'linux' })
         Object.defineProperty(process, 'arch', { value: 'x64' })
         ;(fs.promises.readdir as Mock).mockResolvedValue([
-          { name: 'unigo', isDirectory: () => false }
+          { name: 'unipkg', isDirectory: () => false }
         ])
 
         let curlAttempts = 0
@@ -701,7 +705,7 @@ describe('main.ts', () => {
         )
         expect(core.setFailed).toHaveBeenCalledWith(
           expect.stringContaining(
-            'Failed to install unigo@1.5.0 via method "release"'
+            'Failed to install unipkg@1.5.0 via method "release"'
           )
         )
       })
@@ -730,27 +734,27 @@ describe('main.ts', () => {
   })
 
   describe('Unused exports and unsupported platforms', () => {
-    it('saveUnigoCache does nothing if no paths exist', async () => {
+    it('saveUnipkgCache does nothing if no paths exist', async () => {
       ;(fs.existsSync as Mock).mockReturnValue(false)
-      await saveUnigoCache('test-key')
+      await saveUnipkgCache('test-key')
       expect(core.warning).toHaveBeenCalledWith(
         expect.stringContaining('No cache paths found on disk')
       )
     })
 
-    it('saveUnigoCache saves cache if paths exist', async () => {
+    it('saveUnipkgCache saves cache if paths exist', async () => {
       ;(fs.existsSync as Mock).mockReturnValue(true)
       ;(cache.saveCache as Mock).mockResolvedValue(123)
-      await saveUnigoCache('test-key')
+      await saveUnipkgCache('test-key')
       expect(core.info).toHaveBeenCalledWith(
         expect.stringContaining('Cache saved')
       )
     })
 
-    it('saveUnigoCache logs if cache already exists', async () => {
+    it('saveUnipkgCache logs if cache already exists', async () => {
       ;(fs.existsSync as Mock).mockReturnValue(true)
       ;(cache.saveCache as Mock).mockResolvedValue(-1)
-      await saveUnigoCache('test-key')
+      await saveUnipkgCache('test-key')
       expect(core.info).toHaveBeenCalledWith(
         expect.stringContaining('Cache already exists')
       )
@@ -804,14 +808,14 @@ describe('main.ts', () => {
       const rendered = renderCacheKeyTemplate(
         '{{cache_key_prefix}}-{{platform}}{{#if version}}-{{version}}{{/if}}-{{#if file_hash}}{{file_hash}}{{else}}no-config{{/if}}-{{env.MY_VAR}}',
         {
-          cache_key_prefix: 'setup-unigo-v1',
+          cache_key_prefix: 'setup-unipkg-v1',
           platform: 'linux-x64',
           version: '0.2.0',
           file_hash: '',
           env: { MY_VAR: 'prod' }
         }
       )
-      expect(rendered).toBe('setup-unigo-v1-linux-x64-0.2.0-no-config-prod')
+      expect(rendered).toBe('setup-unipkg-v1-linux-x64-0.2.0-no-config-prod')
     })
 
     it('computes default and custom cache keys via processCacheKeyTemplate', async () => {
@@ -841,7 +845,7 @@ describe('main.ts', () => {
         if (String(dir) === '/fake-repo') {
           return [
             dirent('node_modules', false),
-            dirent('.unigo.toml', true),
+            dirent('.unipkg.toml', true),
             dirent('README.md', true)
           ] as unknown as ReturnType<typeof fs.readdirSync>
         }
@@ -863,14 +867,14 @@ describe('main.ts', () => {
       const rendered = renderCacheKeyTemplate(
         '{{cache_key_prefix}}-{{platform}}{{#if version}}-{{version}}{{/if}}-{{#if file_hash}}{{file_hash}}{{else}}no-config{{/if}}-{{env.MY_VAR}}',
         {
-          cache_key_prefix: 'setup-unigo-v1',
+          cache_key_prefix: 'setup-unipkg-v1',
           platform: 'linux-x64',
           version: '0.2.0',
           file_hash: '',
           env: { MY_VAR: 'prod' }
         }
       )
-      expect(rendered).toBe('setup-unigo-v1-linux-x64-0.2.0-no-config-prod')
+      expect(rendered).toBe('setup-unipkg-v1-linux-x64-0.2.0-no-config-prod')
     })
 
     it('computes default and custom cache keys via processCacheKeyTemplate', async () => {
@@ -900,7 +904,7 @@ describe('main.ts', () => {
         if (String(dir) === '/fake-repo') {
           return [
             dirent('node_modules', false),
-            dirent('.unigo.toml', true),
+            dirent('.unipkg.toml', true),
             dirent('README.md', true)
           ] as unknown as ReturnType<typeof fs.readdirSync>
         }

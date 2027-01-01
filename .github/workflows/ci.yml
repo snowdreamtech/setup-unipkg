@@ -99,7 +99,7 @@ jobs:
           path: dist
 
       - name: Test Local Action
-        id: setup-unigo
+        id: setup-unipkg
         uses: ./
         with:
           install_method: ${{ matrix.method }}
@@ -110,13 +110,13 @@ jobs:
         id: print-outputs
         shell: bash
         run: |
-          echo "cache-hit     = ${{ steps.setup-unigo.outputs.cache-hit }}"
-          echo "unigo-version = ${{ steps.setup-unigo.outputs.unigo-version }}"
-          echo "install-method = ${{ steps.setup-unigo.outputs.install-method }}"
+          echo "cache-hit     = ${{ steps.setup-unipkg.outputs.cache-hit }}"
+          echo "unipkg-version = ${{ steps.setup-unipkg.outputs.unipkg-version }}"
+          echo "install-method = ${{ steps.setup-unipkg.outputs.install-method }}"
 
-      - name: Verify unigo in PATH
+      - name: Verify unipkg in PATH
         shell: bash
-        run: unigo version
+        run: unipkg version
 
   # ── go install method test ──────────────────────────────────────────────────
   test-action-go:
@@ -152,15 +152,15 @@ jobs:
           path: dist
 
       - name: Test Local Action (go method)
-        id: setup-unigo
+        id: setup-unipkg
         uses: ./
         with:
           install_method: go
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Verify unigo in PATH
+      - name: Verify unipkg in PATH
         shell: bash
-        run: unigo version
+        run: unipkg version
 
   # ── pip install method test ──────────────────────────────────────────────────
   test-action-pip:
@@ -195,15 +195,15 @@ jobs:
           path: dist
 
       - name: Test Local Action (pip method)
-        id: setup-unigo
+        id: setup-unipkg
         uses: ./
         with:
           install_method: pip
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Verify unigo in PATH
+      - name: Verify unipkg in PATH
         shell: bash
-        run: unigo version
+        run: unipkg version
   #
   # ── Release Orchestration ───────────────────────────────────────────────────
   release-please:
